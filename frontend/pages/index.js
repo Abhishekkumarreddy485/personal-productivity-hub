@@ -51,31 +51,56 @@ export default function Home() {
   return (
     <Layout>
       <div className={styles.container}>
-        <h1 className={styles.title}>Personal Productivity Hub</h1>
-        <p className={styles.subtitle}>Choose a module to get started 🚀</p>
-
-        {summary && (
-          <div className={styles.summaryGrid}>
-            <div className={styles.summaryCard}>
-              <strong>{summary.books}</strong>
-              <span>Books</span>
-            </div>
-            <div className={styles.summaryCard}>
-              <strong>{summary.quotes}</strong>
-              <span>Quotes</span>
-            </div>
-            <div className={styles.summaryCard}>
-              <strong>{summary.interviewQuestions}</strong>
-              <span>Interview questions</span>
+        <section className={styles.hero}>
+          <div className={styles.heroCopy}>
+            <p className={styles.eyebrow}>Personal Productivity Hub</p>
+            <h1 className={styles.title}>Build a life that moves forward.</h1>
+            <p className={styles.subtitle}>
+              Keep your books, interview prep, goals, and ideas organized in one calm workspace.
+            </p>
+          </div>
+          <div className={styles.heroVisual} aria-hidden="true">
+            <div className={styles.heroCaption}>
+              <span>Plan less.</span>
+              <strong>Achieve more.</strong>
             </div>
           </div>
+        </section>
+
+        {summary && (
+          <section className={styles.summarySection} aria-label="Dashboard summary">
+            <div className={styles.sectionHeading}>
+              <p className={styles.sectionEyebrow}>Your progress</p>
+              <h2>At a glance</h2>
+            </div>
+            <div className={styles.summaryGrid}>
+              <div className={styles.summaryCard}>
+                <strong>{summary.books}</strong>
+                <span>Books</span>
+              </div>
+              <div className={styles.summaryCard}>
+                <strong>{summary.quotes}</strong>
+                <span>Quotes</span>
+              </div>
+              <div className={styles.summaryCard}>
+                <strong>{summary.interviewQuestions}</strong>
+                <span>Interview questions</span>
+              </div>
+            </div>
+          </section>
         )}
 
-        <div className={styles.grid}>
-          {modules.map(m => (
-            <ModuleCard key={m.title} {...m} />
-          ))}
-        </div>
+        <section className={styles.modulesSection} aria-labelledby="modules-title">
+          <div className={styles.sectionHeading}>
+            <p className={styles.sectionEyebrow}>Explore your hub</p>
+            <h2 id="modules-title">Choose a module</h2>
+          </div>
+          <div className={styles.grid}>
+            {modules.map(m => (
+              <ModuleCard key={m.title} {...m} />
+            ))}
+          </div>
+        </section>
       </div>
     </Layout>
   );
