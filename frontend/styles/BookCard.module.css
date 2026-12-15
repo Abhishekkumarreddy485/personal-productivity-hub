@@ -34,16 +34,12 @@
 /* DETAILS WRAPPER */
 .details {
   text-align: center;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   width: 100%;
 }
 
 /* ACTION BUTTONS SECTION */
 .actions {
-  margin-top: auto;
+  margin-top: 1rem;
   width: 100%;
   display: flex;
   gap: 0.6rem;

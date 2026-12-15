@@ -3,6 +3,6 @@ export function optimizeCloudinaryUrl(url, width = 400) {
 
   return url.replace(
     '/image/upload/',
-    `/image/upload/f_auto,q_auto,c_fill,w_${width},dpr_auto/`
+    `/image/upload/f_auto,q_auto:best,c_fill,w_${width},dpr_auto/`
   );
 }

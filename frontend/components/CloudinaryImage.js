@@ -6,6 +6,7 @@ export default function CloudinaryImage({
   width = 400,
   className,
   loading = 'lazy',
+  style,
 }) {
   if (!src) return null;
 
@@ -16,6 +17,7 @@ export default function CloudinaryImage({
       className={className}
       loading={loading}
       decoding="async"
+      style={style}
     />
   );
 }

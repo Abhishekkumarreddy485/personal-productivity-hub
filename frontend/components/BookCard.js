@@ -50,10 +50,6 @@ export default function BookCard({ book, onSuccess }) {
           />
 
           <div className={styles.details}>
-            <div>
-              {/* You can render title/author description here if needed */}
-            </div>
-
             <div className={styles.actions}>
               {/* STOP navigation from card click for individual buttons */}
               <button

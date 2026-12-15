@@ -13,8 +13,9 @@ export default function CoverImage({ title, author, url, size = 300 }) {
       <CloudinaryImage
         src={url}
         alt={title}
-        width={size}
+        width={size * 2}
         className={styles.image}
+        style={{ height: size }}
       />
     );
   }
