@@ -141,28 +141,36 @@ export default function BookDetail() {
 
   return (
     <Layout>
-      <div className={styles.container}>
-        <div className={styles.coverWrapper}>
-          <CloudinaryImage
-            src={book.coverImageUrl || '/placeholder.png'}
-            alt={book.title}
-            width={600}
-            className={styles.coverImage}
-          />
-        </div>
-        <div className={styles.content}>
-          <h2 className={styles.title}>{book.title}</h2>
-          <p className={styles.meta}>
-            {book.author} • {book.year}
-          </p>
-          <p className={styles.summary}>{book.summary}</p>
-        </div>
-      </div>
+      <div className={styles.page}>
+        <section className={styles.bookHero}>
+          <div className={styles.coverWrapper}>
+            <CloudinaryImage
+              src={book.coverImageUrl || '/placeholder.png'}
+              alt={book.title}
+              width={600}
+              className={styles.coverImage}
+            />
+          </div>
+          <div className={styles.content}>
+            <p className={styles.eyebrow}>Book details</p>
+            <h1 className={styles.title}>{book.title}</h1>
+            <p className={styles.meta}>
+              {book.author} <span aria-hidden="true">&bull;</span> {book.year}
+            </p>
+            <p className={styles.summary}>{book.summary}</p>
+          </div>
+        </section>
 
-      <section className={styles.quotesSection}>
-        <h3 className={styles.quotesTitle}>Quotes</h3>
+        <section className={styles.quotesSection}>
+          <div className={styles.sectionHeading}>
+            <div>
+              <p className={styles.sectionEyebrow}>Saved highlights</p>
+              <h2 className={styles.quotesTitle}>Quotes</h2>
+            </div>
+            <span className={styles.quoteCount}>{quotesTotal} total</span>
+          </div>
 
-        <div className={styles.quotesGrid}>
+          <div className={styles.quotesGrid}>
           {quotes.map((q, idx) => (
             // <div
             //   key={q._id}
@@ -257,21 +265,26 @@ export default function BookDetail() {
 //   <div className={styles.quoteDate}>{new Date(q.createdAt).toLocaleString()}</div>
 // </div>
 
-          <div
-  key={q._id}
-  className={`${styles.quoteCard} ${q.imageUrl ? styles.imageQuote : styles[`bg${idx % 5}`]}`}
->
-  <div className={styles.quoteActions}>
-    <button onClick={() => handleToggleFavorite(q._id)} className={styles.favoriteBtn}>
-      {q.favorite ? '★' : '☆'}
-    </button>
-    <button onClick={() => handleEditQuote(q)} className={styles.editBtn}>
-      Edit
-    </button>
-    <button onClick={() => handleDeleteQuote(q._id)} className={styles.deleteBtn}>
-      Delete
-    </button>
-  </div>
+          <article
+            key={q._id}
+            className={`${styles.quoteCard} ${q.imageUrl ? styles.imageQuote : styles[`bg${idx % 5}`]}`}
+          >
+            <div className={styles.quoteActions}>
+              <button
+                type="button"
+                onClick={() => handleToggleFavorite(q._id)}
+                className={styles.favoriteBtn}
+                aria-label={q.favorite ? 'Remove from favorites' : 'Add to favorites'}
+              >
+                {q.favorite ? '★' : '☆'}
+              </button>
+              <button type="button" onClick={() => handleEditQuote(q)} className={styles.editBtn}>
+                Edit
+              </button>
+              <button type="button" onClick={() => handleDeleteQuote(q._id)} className={styles.deleteBtn}>
+                Delete
+              </button>
+            </div>
 
   {/* ------------------------------------------ */}
   {/* CLEAN, SAFE, STRICTLY VALID JSX CONDITIONALS */}
@@ -312,10 +325,13 @@ export default function BookDetail() {
     <em>No content</em>
   )}
 
-  <div className={styles.quoteAuthor}>{book.author}</div>
-  <div className={styles.quoteDate}>{new Date(q.createdAt).toLocaleString()}</div>
-</div>
-
+            <div className={styles.quoteFooter}>
+              <span className={styles.quoteAuthor}>{book.author}</span>
+              <time className={styles.quoteDate} dateTime={q.createdAt}>
+                {new Date(q.createdAt).toLocaleDateString()}
+              </time>
+            </div>
+          </article>
 
           ))}
 
@@ -323,66 +339,88 @@ export default function BookDetail() {
             <div className={styles.noQuotes}>No quotes yet.</div>
           )}
         </div>
-      </section>
+        </section>
 
-      <div className={styles.pagination}>
-        <button
-          disabled={quotesPage === 1}
-          onClick={() => setQuotesPage(quotesPage - 1)}
-          className={styles.pageBtn}
-        >
-          Prev
-        </button>
-        <button
-          disabled={quotesPage * quoteLimit >= quotesTotal}
-          onClick={() => setQuotesPage(quotesPage + 1)}
-          className={styles.pageBtn}
-        >
-          Next
-        </button>
-      </div>
-
-      {/* Bottom input & export section */}
-      <div className={styles.bottomSection}>
-        <div className={styles.addQuote}>
-          <textarea
-            value={newQuote}
-            onChange={(e) => setNewQuote(e.target.value)}
-            placeholder="Type or paste a quote..."
-            className={styles.textarea}
-            rows={3}
-          />
-          <input
-            type="file"
-            accept="image/*,.pdf"
-            ref={fileInputRef} // 👈 ref here
-            onChange={(e) => setNewImage(e.target.files[0])}
-          />
-          <button onClick={handleAddQuote} className={styles.uploadBtn}>
-            Upload Quote
+        <div className={styles.pagination}>
+          <button
+            type="button"
+            disabled={quotesPage === 1}
+            onClick={() => setQuotesPage(quotesPage - 1)}
+            className={styles.pageBtn}
+          >
+            Previous
+          </button>
+          <span>Page {quotesPage}</span>
+          <button
+            type="button"
+            disabled={quotesPage * quoteLimit >= quotesTotal}
+            onClick={() => setQuotesPage(quotesPage + 1)}
+            className={styles.pageBtn}
+          >
+            Next
           </button>
         </div>
 
-        <div className={styles.buttons}>
-          <button
-            onClick={() => handleExport('txt')}
-            className={`${styles.btn} ${styles.btnTxt}`}
-          >
-            Export TXT
-          </button>
-          <button
-            onClick={() => handleExport('csv')}
-            className={`${styles.btn} ${styles.btnCsv}`}
-          >
-            Export CSV
-          </button>
-          <button
-            onClick={() => handleExport('pdf')}
-            className={`${styles.btn} ${styles.btnPdf}`}
-          >
-            Export PDF
-          </button>
-        </div>
+        <section className={styles.bottomSection}>
+          <div className={styles.sectionHeading}>
+            <div>
+              <p className={styles.sectionEyebrow}>Add to this book</p>
+              <h2 className={styles.bottomTitle}>Create a quote</h2>
+            </div>
+          </div>
+
+          <div className={styles.addQuote}>
+            <label htmlFor="quote-text" className={styles.fieldLabel}>Quote text</label>
+            <textarea
+              id="quote-text"
+              value={newQuote}
+              onChange={(e) => setNewQuote(e.target.value)}
+              placeholder="Type or paste a quote..."
+              className={styles.textarea}
+              rows={4}
+            />
+            <label htmlFor="quote-file" className={styles.fieldLabel}>Attach an image or PDF</label>
+            <input
+              id="quote-file"
+              type="file"
+              accept="image/*,.pdf"
+              ref={fileInputRef}
+              onChange={(e) => setNewImage(e.target.files[0])}
+              className={styles.fileInput}
+            />
+            <button type="button" onClick={handleAddQuote} className={styles.uploadBtn}>
+              Add quote
+            </button>
+          </div>
+
+          <div className={styles.exportPanel}>
+            <p className={styles.exportTitle}>Export highlights</p>
+            <p className={styles.exportText}>Download all saved quotes in your preferred format.</p>
+            <div className={styles.buttons}>
+              <button
+                type="button"
+                onClick={() => handleExport('txt')}
+                className={`${styles.btn} ${styles.btnTxt}`}
+              >
+                TXT
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExport('csv')}
+                className={`${styles.btn} ${styles.btnCsv}`}
+              >
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExport('pdf')}
+                className={`${styles.btn} ${styles.btnPdf}`}
+              >
+                PDF
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
       {pdfUrl && <PDFViewer url={pdfUrl} onClose={() => setPdfUrl(null)} />}
     </Layout>
