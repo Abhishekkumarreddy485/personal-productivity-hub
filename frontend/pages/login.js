@@ -37,36 +37,64 @@ export default function LoginPage() {
   };
 
   return (
-    <div className={styles.container}>
-      <div className={styles.card}>
-        <h1 className={styles.title}>Welcome Back</h1>
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <input
-            type="email"
-            placeholder="Email Address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className={styles.input}
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className={styles.input}
-          />
-          {error && <p className={styles.error}>{error}</p>}
-          <button
-            type="submit"
-            disabled={loading}
-            className={styles.button}
-          >
-            {loading ? 'Logging in...' : 'Login'}
-          </button>
-        </form>
-      </div>
-    </div>
+    <main className={styles.container}>
+      <section className={styles.card} aria-labelledby="login-title">
+        <div className={styles.formPanel}>
+          <div className={styles.brand}>Personal Productivity Hub</div>
+          <div className={styles.headingBlock}>
+            <p className={styles.eyebrow}>Welcome back</p>
+            <h1 id="login-title" className={styles.title}>Hello Again!</h1>
+            <p className={styles.subtitle}>Sign in to continue to your personal hub.</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className={styles.form}>
+            <div className={styles.field}>
+              <label htmlFor="email">Email address</label>
+              <input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                className={styles.input}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                type="password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+                className={styles.input}
+              />
+            </div>
+
+            {error && <p className={styles.error} role="alert">{error}</p>}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className={styles.button}
+            >
+              {loading ? 'Signing in...' : 'Sign in'}
+            </button>
+          </form>
+        </div>
+
+        <div className={styles.visualPanel} aria-hidden="true">
+          <div className={styles.visualOverlay}>
+            <p>Plan less. Achieve more.</p>
+            <span>Your goals, books, interviews, and progress in one place.</span>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }
