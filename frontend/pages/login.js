@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/router';
-import API, { setAuthToken } from '../lib/api';
+import { setAuthToken } from '../lib/api';
+import { authService } from '../lib/services';
+import { measurePageLoad } from '../lib/performance';
 import styles from '../styles/LoginPage.module.css';
 
 export default function LoginPage() {
@@ -16,11 +18,15 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const res = await API.post('/api/auth/login', { email, password });
+      performance.mark('login-start');
+      const data = await authService.login(email, password);
+      performance.mark('login-end');
+      performance.measure('login-response', 'login-start', 'login-end');
+      measurePageLoad('login-response');
 
-      localStorage.setItem('token', res.data.token);
-      localStorage.setItem('user', JSON.stringify(res.data.user));
-      setAuthToken(res.data.token);
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      setAuthToken(data.token);
 
       router.replace('/');
     } catch (err) {

@@ -1,5 +1,6 @@
 // /backend/controllers/bookController.js
 const Book = require('../models/Book');
+const { parsePagination } = require('../utils/pagination');
 
 /**
  * Create book
@@ -23,11 +24,25 @@ exports.getBooks = async (req, res) => {
   try {
     const owner = req.user._id;
     const { favorite, q } = req.query;
+    const { page, limit, skip } = parsePagination(req.query);
     const filter = { owner };
     if (favorite === 'true') filter.favorite = true;
-    if (q) filter.$or = [{ title: new RegExp(q, 'i') }, { author: new RegExp(q, 'i') }, { genre: new RegExp(q, 'i') }];
-    const books = await Book.find(filter).sort({ createdAt: -1 });
-    res.json(books);
+    if (q) {
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const search = new RegExp(escaped, 'i');
+      filter.$or = [{ title: search }, { author: search }, { genre: search }];
+    }
+
+    const [books, total] = await Promise.all([
+      Book.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Book.countDocuments(filter),
+    ]);
+
+    res.json({ items: books, total, page, limit });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error' });
@@ -36,7 +51,10 @@ exports.getBooks = async (req, res) => {
 
 exports.getBookById = async (req, res) => {
   try {
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user._id,
+    }).lean();
     if (!book) return res.status(404).json({ message: 'Book not found' });
     res.json(book);
   } catch (err) {

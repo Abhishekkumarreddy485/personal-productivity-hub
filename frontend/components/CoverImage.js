@@ -1,5 +1,6 @@
 // /frontend/components/CoverImage.js
 import styles from "../styles/CoverImage.module.css";
+import CloudinaryImage from './CloudinaryImage';
 
 export default function CoverImage({ title, author, url, size = 300 }) {
   const initials = title
@@ -9,16 +10,11 @@ export default function CoverImage({ title, author, url, size = 300 }) {
   // If a cover image exists
   if (url) {
     return (
-      <img
+      <CloudinaryImage
         src={url}
         alt={title}
+        width={size}
         className={styles.image}
-        style={{
-          width: "100%",               // For Image 
-          height: size,               // tall cover
-          objectFit: "cover",
-          borderRadius: "0.6rem",
-        }}
       />
     );
   }

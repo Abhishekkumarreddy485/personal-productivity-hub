@@ -42,12 +42,44 @@
   cursor: pointer;
 }
 
+/* .grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+} */
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); /* responsive grid */
   gap: 1.5rem;
   justify-items: center;
   padding: 1rem 0;
+}
+
+
+.noBooks {
+  text-align: center;
+  color: #6b7280; /* slate-500 */
+  padding: 2.5rem 0;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.pageBtn {
+  padding: 0.4rem 0.8rem;
+  background-color: #d1d5db;
+  border: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.pageBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 
@@ -101,11 +133,4 @@
   .addSampleButton {
     font-size: 13px;
   }
-}
-
-
-.noBooks {
-  text-align: center;
-  color: #6b7280; /* slate-500 */
-  padding: 2.5rem 0;
 }

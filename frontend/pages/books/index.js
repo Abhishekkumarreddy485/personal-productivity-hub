@@ -1,70 +1,62 @@
 // /frontend/pages/books/index.js
 import Layout from '../../components/Layout';
-import API, { setAuthToken } from '../../lib/api';
-import { useEffect, useState } from 'react';
+import { useDeferredValue, useState } from 'react';
+import useSWR from 'swr';
 import BookCard from '../../components/BookCard';
+import ApiStatus from '../../components/ApiStatus';
+import { booksService } from '../../lib/services';
 import styles from '../../styles/BooksPage.module.css';
 import BookFormModal from '../../components/BookFormModal';
 
 export default function BooksPage() {
-  const [books, setBooks] = useState([]);
   const [q, setQ] = useState('');
   const [onlyFav, setOnlyFav] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [page, setPage] = useState(1);
+  const limit = 20;
 
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) setAuthToken(token);
-    fetchBooks();
-  }, []);
-
-  async function fetchBooks() {
-    const params = {};
-    if (q) params.q = q;
-    if (onlyFav) params.favorite = true;
-    try {
-      const res = await API.get('/api/books', { params });
-      setBooks(res.data);
-    } catch (err) {
-      console.error(err);
+  const deferredQ = useDeferredValue(q);
+  const {
+    data,
+    error,
+    isLoading,
+    mutate,
+  } = useSWR(
+    ['books', deferredQ, onlyFav, page],
+    ([, search, favorite, currentPage]) =>
+      booksService.list({ q: search, favorite, page: currentPage, limit }),
+    {
+      keepPreviousData: true,
+      revalidateOnFocus: false,
     }
-  }
+  );
 
-  // async function handleAddSample() {
-  //   try {
-  //     await API.post('/api/books', {
-  //       title: 'Sample Book',
-  //       author: 'Author X',
-  //       year: 2023,
-  //       genre: 'Learning',
-  //       rating: 4,
-  //       summary: 'A sample book added from frontend.',
-  //       coverImageUrl: ''
-  //     });
-  //     fetchBooks();
-  //   } catch (err) {
-  //     console.error(err);
-  //     alert('Need to login to add a book. Create an account via /api/auth/register');
-  //   }
-  // }
+  const books = data?.items || [];
+  const total = data?.total || 0;
 
   return (
     <Layout>
       <div className={styles.topBar}>
         <input
           value={q}
-          onChange={e => setQ(e.target.value)}
+          onChange={e => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search books"
           className={styles.searchInput}
         />
-        <button onClick={fetchBooks} className={styles.searchButton}>
+        <button onClick={() => mutate()} className={styles.searchButton}>
           Search
         </button>
         <label className={styles.label}>
           <input
             type="checkbox"
             checked={onlyFav}
-            onChange={e => setOnlyFav(e.target.checked)}
+            onChange={e => {
+              setOnlyFav(e.target.checked);
+              setPage(1);
+            }}
           />
           <span>Favorites only</span>
         </label>
@@ -75,18 +67,40 @@ export default function BooksPage() {
         </div>
       </div>
 
-      <div className={styles.grid}>
+      <ApiStatus
+        loading={isLoading}
+        error={error ? 'Failed to load books.' : ''}
+        emptyMessage={!isLoading && !error && books.length === 0 ? 'No books — try adding one' : ''}
+      />
+
+      {!isLoading && !error && books.length > 0 && (
+        <div className={styles.grid}>
         {books.map(b => (
-          <BookCard key={b._id} book={b} />
+          <BookCard key={b._id} book={b} onSuccess={mutate} />
         ))}
-        {books.length === 0 && (
-          <div className={styles.noBooks}>No books — try adding one</div>
-        )}
+        </div>
+      )}
+
+      <div className={styles.pagination}>
+        <button
+          disabled={page === 1}
+          onClick={() => setPage(page - 1)}
+          className={styles.pageBtn}
+        >
+          Prev
+        </button>
+        <button
+          disabled={page * limit >= total}
+          onClick={() => setPage(page + 1)}
+          className={styles.pageBtn}
+        >
+          Next
+        </button>
       </div>
       {showCreateModal && (
           <BookFormModal
             onClose={() => setShowCreateModal(false)}
-            onSuccess={fetchBooks}
+            onSuccess={mutate}
           />
         )}
 

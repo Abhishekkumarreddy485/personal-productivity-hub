@@ -5,9 +5,9 @@ import BookFormModal from './BookFormModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import styles from '../styles/BookCard.module.css';
 import { FaTrashAlt, FaEdit } from 'react-icons/fa';
-import API from '../lib/api';
+import { booksService } from '../lib/services';
 
-export default function BookCard({ book }) {
+export default function BookCard({ book, onSuccess }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -16,12 +16,8 @@ export default function BookCard({ book }) {
   const handleDelete = async () => {
     setLoading(true);
     try {
-      await API.delete(`/api/books/${book._id}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
-      router.reload();
+      await booksService.delete(book._id);
+      if (onSuccess) await onSuccess();
     } catch (err) {
       console.error(err);
       alert(err.response?.data?.message || 'Server error');
@@ -104,7 +100,7 @@ export default function BookCard({ book }) {
         <BookFormModal
           book={book}
           onClose={() => setShowEditModal(false)}
-          onSuccess={() => router.reload()}
+          onSuccess={onSuccess}
         />
       )}
 

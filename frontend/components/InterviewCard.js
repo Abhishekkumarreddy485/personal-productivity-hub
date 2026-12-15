@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import API from '../lib/api';
+import { interviewService } from '../lib/services';
 import { useRouter } from 'next/router';
 import styles from '../styles/InterviewCard.module.css'; // ✅ Correct import
 import DeleteConfirmModal from './DeleteConfirmModal'; // ✅ Import modal
@@ -37,8 +37,8 @@ export default function InterviewCard({ question, onDelete, onUpdate }) {
   async function confirmDelete() {
   setDeleting(true);
   try {
-    await API.delete(`/api/interview-questions/${question._id}`);
-    onDelete();
+    await interviewService.delete(question._id);
+    if (onDelete) await onDelete();
   } catch (err) {
     console.error(err);
     alert('Failed to delete question');
@@ -52,12 +52,12 @@ export default function InterviewCard({ question, onDelete, onUpdate }) {
   async function handleUpdate(e) {
     e.preventDefault();
     try {
-      await API.put(`/api/interview-questions/${question._id}`, {
+      await interviewService.update(question._id, {
         ...form,
         tags: form.tags.split(',').map((t) => t.trim()),
       });
       setEditing(false);
-      onUpdate();
+      if (onUpdate) await onUpdate();
     } catch (err) {
       console.error(err);
       alert('Failed to update question');
@@ -66,8 +66,8 @@ export default function InterviewCard({ question, onDelete, onUpdate }) {
 
   async function toggleFavorite() {
     try {
-      await API.post(`/api/interview-questions/${question._id}/favorite`);
-      onUpdate();
+      await interviewService.toggleFavorite(question._id);
+      if (onUpdate) await onUpdate();
     } catch (err) {
       console.error(err);
     }
@@ -75,8 +75,8 @@ export default function InterviewCard({ question, onDelete, onUpdate }) {
 
   async function toggleBookmark() {
     try {
-      await API.post(`/api/interview-questions/${question._id}/bookmark`);
-      onUpdate();
+      await interviewService.toggleBookmark(question._id);
+      if (onUpdate) await onUpdate();
     } catch (err) {
       console.error(err);
     }

@@ -14,4 +14,7 @@ const InterviewQuestionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+InterviewQuestionSchema.index({ question: 'text', answer: 'text', tags: 'text' });
+InterviewQuestionSchema.index({ createdBy: 1, createdAt: -1 });
+
 module.exports = mongoose.model('InterviewQuestion', InterviewQuestionSchema);

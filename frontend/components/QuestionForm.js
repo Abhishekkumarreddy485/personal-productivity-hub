@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import API from '../lib/api';
+import { interviewService } from '../lib/services';
 import styles from '../styles/QuestionForm.module.css'; // ✅ Import CSS
 
 export default function QuestionForm({ onSuccess }) {
@@ -18,11 +18,11 @@ export default function QuestionForm({ onSuccess }) {
   async function handleSubmit(e) {
   e.preventDefault();
   try {
-    await API.post('/api/interview-questions', {
+    await interviewService.create({
       ...form,
       tags: form.tags.split(',').map((t) => t.trim()),
     });
-    if (onSuccess) onSuccess();
+    if (onSuccess) await onSuccess();
 
     // ✅ Reset form after successful submission
     setForm({

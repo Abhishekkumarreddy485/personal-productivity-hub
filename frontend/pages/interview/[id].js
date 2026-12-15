@@ -1,7 +1,7 @@
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import Layout from '../../components/Layout';
-import API, { setAuthToken } from '../../lib/api';
+import { interviewService } from '../../lib/services';
 
 export default function InterviewDetail() {
   const router = useRouter();
@@ -11,21 +11,19 @@ export default function InterviewDetail() {
   const [form, setForm] = useState({ question: '', answer: '', tags: '', module: '', difficulty: 'Easy' });
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) setAuthToken(token);
     if (id) fetchQuestion();
   }, [id]);
 
   async function fetchQuestion() {
     try {
-      const res = await API.get(`/api/interview-questions/${id}`);
-      setQuestion(res.data);
+      const data = await interviewService.get(id);
+      setQuestion(data);
       setForm({
-        question: res.data.question,
-        answer: res.data.answer,
-        tags: res.data.tags.join(', '),
-        module: res.data.module || '',
-        difficulty: res.data.difficulty || 'Easy',
+        question: data.question,
+        answer: data.answer,
+        tags: data.tags.join(', '),
+        module: data.module || '',
+        difficulty: data.difficulty || 'Easy',
       });
     } catch (err) {
       console.error(err);
@@ -35,7 +33,7 @@ export default function InterviewDetail() {
   async function handleUpdate(e) {
     e.preventDefault();
     try {
-      await API.put(`/api/interview-questions/${id}`, {
+      await interviewService.update(id, {
         ...form,
         tags: form.tags.split(',').map((t) => t.trim()),
       });
@@ -50,7 +48,7 @@ export default function InterviewDetail() {
   async function handleDelete() {
     if (confirm('Delete this question?')) {
       try {
-        await API.delete(`/api/interview-questions/${id}`);
+        await interviewService.delete(id);
         router.push('/interview'); // go back to list
       } catch (err) {
         console.error(err);

@@ -1,45 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useDeferredValue, useState } from 'react';
+import useSWR from 'swr';
 import Layout from '../../components/Layout';
-import API, { setAuthToken } from '../../lib/api';
+import { interviewService } from '../../lib/services';
 import InterviewCard from '../../components/InterviewCard';
 import QuestionForm from '../../components/QuestionForm';
+import ApiStatus from '../../components/ApiStatus';
 import styles from '../../styles/InterviewPage.module.css'; // ✅ new CSS file
 
 export default function InterviewPage() {
-  const [questions, setQuestions] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const limit = 10;
+  const deferredSearch = useDeferredValue(search);
+  const { data, error, isLoading, mutate } = useSWR(
+    ['interview-questions', deferredSearch, page],
+    ([, query, currentPage]) =>
+      interviewService.list({ search: query, page: currentPage, limit }),
+    { keepPreviousData: true, revalidateOnFocus: false }
+  );
 
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      setAuthToken(token);
-      fetchQuestions();
-    } else {
-      setError('Login required to view questions.');
-      setLoading(false);
-    }
-  }, [search, page]);
-
-  async function fetchQuestions() {
-    try {
-      setLoading(true);
-      const res = await API.get('/api/interview-questions', {
-        params: { search, page, limit },
-      });
-      setQuestions(res.data.questions || []);
-    } catch (err) {
-      console.error('Error fetching questions:', err);
-      setError('Failed to load questions.');
-      setQuestions([]);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const questions = data?.questions || [];
+  const total = data?.total || 0;
 
   return (
     <Layout>
@@ -54,30 +36,33 @@ export default function InterviewPage() {
           </button>
         </div>
 
-        {showForm && <QuestionForm onSuccess={fetchQuestions} />}
+        {showForm && <QuestionForm onSuccess={mutate} />}
 
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search questions..."
           className={styles.searchInput}
         />
 
-        {loading ? (
-          <p>Loading questions...</p>
-        ) : error ? (
-          <p className={styles.error}>{error}</p>
-        ) : questions.length === 0 ? (
-          <p>No questions found.</p>
-        ) : (
+        <ApiStatus
+          loading={isLoading}
+          error={error ? 'Failed to load questions.' : ''}
+          emptyMessage={!isLoading && !error && questions.length === 0 ? 'No questions found.' : ''}
+        />
+
+        {!isLoading && !error && questions.length > 0 && (
           <div className={styles.grid}>
             {questions.map((q) => (
               <InterviewCard
                 key={q._id}
                 question={q}
-                onDelete={fetchQuestions}
-                onUpdate={fetchQuestions}
+                onDelete={mutate}
+                onUpdate={mutate}
               />
             ))}
           </div>
@@ -92,6 +77,7 @@ export default function InterviewPage() {
             Prev
           </button>
           <button
+            disabled={page * limit >= total}
             onClick={() => setPage(page + 1)}
             className={styles.pageBtn}
           >

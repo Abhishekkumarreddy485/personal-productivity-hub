@@ -1,5 +1,6 @@
 // /backend/controllers/interviewQuestionController.js
 const InterviewQuestion = require('../models/InterviewQuestion');
+const { parsePagination } = require('../utils/pagination');
 
 // ✅ Create a new question
 exports.createQuestion = async (req, res) => {
@@ -24,20 +25,26 @@ exports.createQuestion = async (req, res) => {
 // ✅ List questions (with optional search & pagination)
 exports.listQuestions = async (req, res) => {
   try {
-    const { search, page = 1, limit = 10 } = req.query;
-    const filter = search ? { question: { $regex: search, $options: 'i' } } : {};
+    const { search } = req.query;
+    const { page, limit, skip } = parsePagination(req.query, {
+      defaultLimit: 10,
+    });
+    const filter = search ? { $text: { $search: search } } : {};
 
-    const questions = await InterviewQuestion.find(filter)
-      .skip((page - 1) * limit)
-      .limit(Number(limit))
-      .sort({ createdAt: -1 });
-
-    const total = await InterviewQuestion.countDocuments(filter);
+    const [questions, total] = await Promise.all([
+      InterviewQuestion.find(filter)
+        .select('_id question answer tags module difficulty createdAt')
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+        .lean(),
+      InterviewQuestion.countDocuments(filter),
+    ]);
 
     res.json({
       total,
-      page: Number(page),
-      limit: Number(limit),
+      page,
+      limit,
       questions,
     });
   } catch (err) {

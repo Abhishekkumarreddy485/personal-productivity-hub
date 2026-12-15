@@ -2,23 +2,36 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import styles from "../styles/PDFViewer.module.css";
 
 // PDF Worker Configuration
 pdfjs.GlobalWorkerOptions.workerSrc =
-  `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+  "/pdf.worker.min.js";
 
 // Dynamically import flipbook (disable SSR)
 const HTMLFlipBook = dynamic(
   () => import("react-pageflip"),
-  { ssr: false }
+  { ssr: false, loading: () => <span>Loading flipbook...</span> }
 );
+
+const PDFPage = memo(function PDFPage({ pageNumber, width }) {
+  return (
+    <Page
+      pageNumber={pageNumber}
+      width={width}
+      renderAnnotationLayer={false}
+      renderTextLayer={false}
+      loading={<span>Loading page...</span>}
+    />
+  );
+});
 
 export default function PDFViewer({ url, onClose }) {
   const [numPages, setNumPages] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const audioRef = useRef(null);
 
@@ -104,6 +117,32 @@ export default function PDFViewer({ url, onClose }) {
     setLoading(false);
   }
 
+  function onDocumentLoadError(error) {
+    console.error("Failed to load PDF", error);
+    setError("Failed to load PDF.");
+    setLoading(false);
+  }
+
+  const pages = useMemo(
+    () =>
+      Array.from({ length: numPages }, (_, i) => (
+        <div key={`page_${i + 1}`} className={styles.page}>
+          <PDFPage
+            pageNumber={i + 1}
+            width={
+              isMobile
+                ? Math.max(
+                    100,
+                    mobileWidth - (screenSize.width <= 599 ? 40 : 60)
+                  )
+                : undefined
+            }
+          />
+        </div>
+      )),
+    [numPages, isMobile, mobileWidth, screenSize.width]
+  );
+
   // =====================================
   // PAGE FLIP SOUND HANDLER
   // =====================================
@@ -112,7 +151,9 @@ export default function PDFViewer({ url, onClose }) {
     if (audioRef.current && e.data && e.data.page !== 0) {
       audioRef.current.currentTime = 0;
 
-      audioRef.current.play().catch(() => {});
+      audioRef.current.play().catch((error) => {
+        console.warn("Unable to play flip sound", error);
+      });
     }
   }
 
@@ -141,9 +182,13 @@ export default function PDFViewer({ url, onClose }) {
           </p>
         )}
 
+        {error && <p className={styles.loadingText}>{error}</p>}
+
         <Document
           file={url}
           onLoadSuccess={onDocumentLoadSuccess}
+          onLoadError={onDocumentLoadError}
+          loading={<p className={styles.loadingText}>Loading PDF...</p>}
         >
 
           {numPages > 0 && (
@@ -182,32 +227,7 @@ export default function PDFViewer({ url, onClose }) {
               onFlip={handleFlipSound}
             >
 
-              {/* Render all PDF pages */}
-              {Array.from(
-                { length: numPages },
-                (_, i) => (
-                  <div
-                    key={`page_${i + 1}`}
-                    className={styles.page}
-                  >
-
-                    <Page
-                        pageNumber={i + 1}
-                        width={
-                          isMobile
-                            ? Math.max(
-                                100,
-                                mobileWidth - (screenSize.width <= 599 ? 40 : 60)
-                              )
-                            : undefined
-                        }
-                        renderAnnotationLayer={false}
-                        renderTextLayer={false}
-                      />
-
-                  </div>
-                )
-              )}
+              {pages}
 
             </HTMLFlipBook>
 

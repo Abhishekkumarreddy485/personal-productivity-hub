@@ -1,5 +1,7 @@
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { setAuthToken } from '../lib/api';
 import styles from '../styles/Layout.module.css';
 
 export default function Layout({ children }) {
@@ -14,6 +16,7 @@ export default function Layout({ children }) {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    setAuthToken(null);
     router.replace('/login');
   };
 
@@ -23,8 +26,8 @@ export default function Layout({ children }) {
         <div className={styles.headerContent}>
           <h1 className={styles.logo}>Personal Productivity Hub</h1>
           <nav className={styles.nav}>
-            <a href="/books" className={styles.navLink}>Books</a>
-            <a href="/" className={styles.navLink}>Home</a>
+            <Link href="/books" prefetch={false} className={styles.navLink}>Books</Link>
+            <Link href="/" prefetch={false} className={styles.navLink}>Home</Link>
             {isLoggedIn && (
               <button onClick={handleLogout} className={`${styles.navLink} ${styles.logoutButton}`}>
                 Logout

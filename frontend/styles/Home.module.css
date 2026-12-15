@@ -35,6 +35,29 @@
   padding-bottom: 2rem;
 }
 
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+  max-width: 40rem;
+  margin: 0 auto 2.5rem;
+}
+
+.summaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: #ffffff;
+}
+
+.summaryCard strong {
+  font-size: 1.5rem;
+  color: #4f46e5;
+}
+
 /* ModuleCard styles */
 .card {
   background: linear-gradient(135deg, #ffffff, #f9fafb);

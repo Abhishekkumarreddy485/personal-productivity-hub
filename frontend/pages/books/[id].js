@@ -1,10 +1,19 @@
 // /frontend/pages/books/[id].js
 import Layout from '../../components/Layout';
-import API, { setAuthToken } from '../../lib/api';
+import dynamic from 'next/dynamic';
+import { booksService, quotesService } from '../../lib/services';
 import { useRouter } from 'next/router';
 import { useState, useEffect, useRef } from 'react';
-import PDFViewer from '../../components/PDFViewer';
+import CloudinaryImage from '../../components/CloudinaryImage';
 import styles from '../../styles/BookDetail.module.css';
+
+const PDFViewer = dynamic(
+  () => import('../../components/PDFViewer'),
+  {
+    ssr: false,
+    loading: () => <p>Loading PDF viewer...</p>,
+  }
+);
 
 export default function BookDetail() {
   const r = useRouter();
@@ -14,33 +23,37 @@ export default function BookDetail() {
   const [newQuote, setNewQuote] = useState('');
   const [newImage, setNewImage] = useState(null);
   const [pdfUrl, setPdfUrl] = useState(null);
+  const [quotesPage, setQuotesPage] = useState(1);
+  const [quotesTotal, setQuotesTotal] = useState(0);
+  const quoteLimit = 20;
 
 
   // 👇 ref for file input
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) setAuthToken(token);
     if (id) {
       fetchBook();
       fetchQuotes();
     }
-  }, [id]);
+  }, [id, quotesPage]);
 
   async function fetchBook() {
     try {
-      const res = await API.get(`/api/books/${id}`);
-      setBook(res.data);
+      setBook(await booksService.get(id));
     } catch (err) {
       console.error(err);
     }
   }
 
-  async function fetchQuotes() {
+  async function fetchQuotes(targetPage = quotesPage) {
     try {
-      const res = await API.get(`/api/books/${id}/quotes`);
-      setQuotes(res.data);
+      const data = await quotesService.list(id, {
+        page: targetPage,
+        limit: quoteLimit,
+      });
+      setQuotes(data.items || []);
+      setQuotesTotal(data.total || 0);
     } catch (err) {
       console.error(err);
     }
@@ -54,9 +67,7 @@ export default function BookDetail() {
       if (newQuote.trim()) formData.append('text', newQuote);
       if (newImage) formData.append('image', newImage);
 
-      await API.post(`/api/books/${id}/quotes`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      await quotesService.create(id, formData);
 
       setNewQuote('');
       setNewImage(null);
@@ -66,7 +77,8 @@ export default function BookDetail() {
         fileInputRef.current.value = '';
       }
 
-      fetchQuotes();
+      setQuotesPage(1);
+      await fetchQuotes(1);
     } catch (err) {
       console.error(err);
       alert('Login required to add quotes.');
@@ -75,11 +87,8 @@ export default function BookDetail() {
 
   async function handleExport(format) {
     try {
-      const res = await API.get(`/api/books/${id}/export`, {
-        params: { format },
-        responseType: 'blob',
-      });
-      const blob = new Blob([res.data], { type: res.headers['content-type'] });
+      const result = await quotesService.export(id, format);
+      const blob = new Blob([result.data], { type: result.contentType });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -95,7 +104,7 @@ export default function BookDetail() {
   async function handleToggleFavorite(id) {
     try {
       const quote = quotes.find((q) => q._id === id);
-      await API.put(`/api/quotes/${id}`, { favorite: !quote.favorite });
+      await quotesService.update(id, { favorite: !quote.favorite });
       fetchQuotes();
     } catch (err) {
       console.error(err);
@@ -106,7 +115,7 @@ export default function BookDetail() {
     const updatedText = prompt('Edit quote:', quote.text);
     if (updatedText && updatedText !== quote.text) {
       try {
-        await API.put(`/api/quotes/${quote._id}`, { text: updatedText });
+        await quotesService.update(quote._id, { text: updatedText });
         fetchQuotes();
       } catch (err) {
         console.error(err);
@@ -116,7 +125,7 @@ export default function BookDetail() {
 
   async function handleDeleteQuote(id) {
   try {
-    await API.delete(`/api/quotes/${id}`);
+    await quotesService.delete(id);
     fetchQuotes(); // Refresh the list after successful deletion
   } catch (err) {
     console.error(err);
@@ -134,9 +143,10 @@ export default function BookDetail() {
     <Layout>
       <div className={styles.container}>
         <div className={styles.coverWrapper}>
-          <img
+          <CloudinaryImage
             src={book.coverImageUrl || '/placeholder.png'}
             alt={book.title}
+            width={600}
             className={styles.coverImage}
           />
         </div>
@@ -217,7 +227,7 @@ export default function BookDetail() {
 //     </button>
 //   </div>
 
-
+//   {q.fileType === "image" && q.fileUrl ? (
 //   <img src={q.fileUrl} alt="Quote" className={styles.quoteImage} />
 // ) : q.fileType === "pdf" && q.fileUrl ? (
 //   <button
@@ -268,7 +278,7 @@ export default function BookDetail() {
   {/* ------------------------------------------ */}
 
   {q.fileType === "image" && q.fileUrl && (
-    <img src={q.fileUrl} alt="Quote" className={styles.quoteImage} />
+    <CloudinaryImage src={q.fileUrl} alt="Quote" width={800} className={styles.quoteImage} />
   )}
 
   {q.fileType === "pdf" && q.fileUrl && (
@@ -282,7 +292,7 @@ export default function BookDetail() {
 
   {/* Support old images */}
   {!q.fileType && q.imageUrl && (
-    <img src={q.imageUrl} alt="Quote" className={styles.quoteImage} />
+    <CloudinaryImage src={q.imageUrl} alt="Quote" width={800} className={styles.quoteImage} />
   )}
 
   {/* Text quotes */}
@@ -314,6 +324,23 @@ export default function BookDetail() {
           )}
         </div>
       </section>
+
+      <div className={styles.pagination}>
+        <button
+          disabled={quotesPage === 1}
+          onClick={() => setQuotesPage(quotesPage - 1)}
+          className={styles.pageBtn}
+        >
+          Prev
+        </button>
+        <button
+          disabled={quotesPage * quoteLimit >= quotesTotal}
+          onClick={() => setQuotesPage(quotesPage + 1)}
+          className={styles.pageBtn}
+        >
+          Next
+        </button>
+      </div>
 
       {/* Bottom input & export section */}
       <div className={styles.bottomSection}>

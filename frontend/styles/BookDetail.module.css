@@ -211,6 +211,25 @@
   color: #6b7280;
 }
 
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.pageBtn {
+  padding: 0.4rem 0.8rem;
+  background-color: #d1d5db;
+  border: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.pageBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ----------------- Bottom Section ----------------- */
 .bottomSection {
   margin-top: 2rem;

@@ -2,14 +2,15 @@ const Quote = require('../models/Quote');
 const Book = require('../models/Book');
 const { generateCSVBuffer, generatePDFBuffer } = require('../utils/exporters');
 const cloudinary = require('../utils/cloudinary');
+const { parsePagination } = require('../utils/pagination');
 
 /**
  * Helper: upload image buffer to Cloudinary
  */
-async function uploadToCloudinary(fileBuffer) {
+async function uploadToCloudinary(fileBuffer, resourceType = 'image') {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { folder: 'quotes', resource_type: 'image' },
+      { folder: 'quotes', resource_type: resourceType },
       (error, result) => {
         if (error) return reject(error);
         resolve(result);
@@ -74,7 +75,7 @@ exports.createQuote = async (req, res) => {
       return res.status(400).json({ message: 'Either text or file is required' });
     }
 
-    const book = await Book.findById(bookId);
+    const book = await Book.findOne({ _id: bookId, owner });
     if (!book) return res.status(404).json({ message: 'Book not found' });
 
     let fileUrl = null;
@@ -91,19 +92,10 @@ exports.createQuote = async (req, res) => {
       }
 
       // 👇 Upload with correct resource_type
-      const result = await new Promise((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(
-          {
-            folder: "quotes",
-            resource_type: isPDF ? "raw" : "image",
-          },
-          (error, result) => {
-            if (error) return reject(error);
-            resolve(result);
-          }
-        );
-        stream.end(req.file.buffer);
-      });
+      const result = await uploadToCloudinary(
+        req.file.buffer,
+        isPDF ? 'raw' : 'image'
+      );
 
       fileUrl = result.secure_url;
       fileId = result.public_id;
@@ -133,8 +125,25 @@ exports.createQuote = async (req, res) => {
 exports.getQuotesForBook = async (req, res) => {
   try {
     const { bookId } = req.params;
-    const quotes = await Quote.find({ book: bookId }).sort({ createdAt: -1 });
-    res.json(quotes);
+    const owner = req.user._id;
+    const { page, limit, skip } = parsePagination(req.query);
+    const book = await Book.findOne({ _id: bookId, owner })
+      .select('_id')
+      .lean();
+
+    if (!book) return res.status(404).json({ message: 'Book not found' });
+
+    const filter = { book: bookId, owner };
+    const [quotes, total] = await Promise.all([
+      Quote.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Quote.countDocuments(filter),
+    ]);
+
+    res.json({ items: quotes, total, page, limit });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error fetching quotes' });
@@ -146,6 +155,7 @@ exports.getQuotesForBook = async (req, res) => {
 exports.updateQuote = async (req, res) => {
   try {
     let updateData = {};
+    const owner = req.user._id;
 
     // Handle text or favorite if present (works for JSON or FormData text fields)
     if (req.body.text !== undefined) {
@@ -158,18 +168,25 @@ exports.updateQuote = async (req, res) => {
     // Handle image if provided
     if (req.file) {
       // Find existing quote to delete old image if present
-      const quote = await Quote.findById(req.params.id);
+      const quote = await Quote.findOne({ _id: req.params.id, owner });
+      if (!quote) return res.status(404).json({ message: 'Quote not found' });
 
-      if (quote.imageId) {
-        await cloudinary.uploader.destroy(quote.imageId);
+      const oldFileId = quote.fileId || quote.imageId;
+      if (oldFileId) {
+        await cloudinary.uploader.destroy(oldFileId, {
+          resource_type: quote.fileType === 'pdf' ? 'raw' : 'image',
+        });
       }
 
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: 'quotes',
-      });
+      const isPDF = req.file.mimetype === 'application/pdf';
+      const result = await uploadToCloudinary(
+        req.file.buffer,
+        isPDF ? 'raw' : 'image'
+      );
 
-      updateData.imageUrl = result.secure_url;
-      updateData.imageId = result.public_id;
+      updateData.fileUrl = result.secure_url;
+      updateData.fileId = result.public_id;
+      updateData.fileType = isPDF ? 'pdf' : 'image';
     }
 
     // If no data was provided, return error
@@ -177,8 +194,8 @@ exports.updateQuote = async (req, res) => {
       return res.status(400).json({ message: "No update fields provided" });
     }
 
-    const updatedQuote = await Quote.findByIdAndUpdate(
-      req.params.id,
+    const updatedQuote = await Quote.findOneAndUpdate(
+      { _id: req.params.id, owner },
       updateData,
       { new: true }
     );
@@ -200,19 +217,20 @@ exports.updateQuote = async (req, res) => {
  */
 exports.deleteQuote = async (req, res) => {
   try {
-    const quote = await Quote.findById(req.params.id);
+    const quote = await Quote.findOne({
+      _id: req.params.id,
+      owner: req.user._id,
+    });
     if (!quote) return res.status(404).json({ message: 'Quote not found' });
 
-    if (!quote.owner.equals(req.user._id)) {
-      return res.status(403).json({ message: 'Forbidden' });
+    const fileId = quote.fileId || quote.imageId;
+    if (fileId) {
+      await cloudinary.uploader.destroy(fileId, {
+        resource_type: quote.fileType === 'pdf' ? 'raw' : 'image',
+      });
     }
 
-    // Remove image from Cloudinary if exists
-    if (quote.imageId) {
-      await cloudinary.uploader.destroy(quote.imageId);
-    }
-
-    await Quote.findByIdAndDelete(req.params.id);
+    await Quote.deleteOne({ _id: req.params.id, owner: req.user._id });
     res.json({ message: 'Quote deleted successfully' });
   } catch (err) {
     console.error('Error deleting quote:', err);
@@ -228,10 +246,13 @@ exports.exportQuotes = async (req, res) => {
     const { bookId } = req.params;
     const format = (req.query.format || 'txt').toLowerCase();
 
-    const book = await Book.findById(bookId);
+    const book = await Book.findOne({ _id: bookId, owner: req.user._id });
     if (!book) return res.status(404).json({ message: 'Book not found' });
 
-    const quotes = await Quote.find({ book: bookId }).sort({ createdAt: -1 });
+    const quotes = await Quote.find({
+      book: bookId,
+      owner: req.user._id,
+    }).sort({ createdAt: -1 }).lean();
 
     if (format === 'csv') {
       const buffer = await generateCSVBuffer(book, quotes);

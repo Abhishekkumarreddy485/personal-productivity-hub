@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import styles from '../styles/EditBookModal.module.css';
 import { FaSave, FaTimes } from 'react-icons/fa';
-import API from '../lib/api';
+import { booksService } from '../lib/services';
 
 export default function BookFormModal({ 
   book = null,     // if book is passed => Edit mode, else => Create mode
@@ -31,17 +31,15 @@ export default function BookFormModal({
 
     setLoading(true);
     try {
-      const headers = { Authorization: `Bearer ${localStorage.getItem('token')}` };
-
       if (isEdit) {
-        await API.put(`/api/books/${book._id}`, form, { headers });
+        await booksService.update(book._id, form);
         alert('Book updated successfully');
       } else {
-        await API.post('/api/books', form, { headers });
+        await booksService.create(form);
         alert('Book created successfully');
       }
 
-      onSuccess();
+      if (onSuccess) await onSuccess();
       onClose();
     } catch (err) {
       console.error(err);
