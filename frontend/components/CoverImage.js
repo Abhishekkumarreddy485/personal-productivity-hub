@@ -2,7 +2,7 @@
 import styles from "../styles/CoverImage.module.css";
 import CloudinaryImage from './CloudinaryImage';
 
-export default function CoverImage({ title, author, url, size = 370 }) {
+export default function CoverImage({ title, author, url, size = 300 }) {
   const initials = title
     ? title.split(" ").slice(0, 2).map((s) => s[0]).join("").toUpperCase()
     : "B";
