@@ -8,7 +8,7 @@ import { dashboardService } from '../lib/services';
 import styles from '../styles/Home.module.css';
 
 const modules = [
-  { title: 'Bookstore', description: 'Manage your books, quotes, and audiobooks.', href: '/books' },
+  { title: 'Reading & Learning', description: 'Track your book-reading status.', href: '/books' },
   { title: 'Interview Prep', description: 'Q&A sets, cheat sheets and practice.', href: '/interview' },
   { title: 'Knowledge Blog', description: 'Write and share insights with markdown.', href: '/blog' },
   { title: 'Journal', description: 'Daily reflections and calendar view.', href: '/blog' },

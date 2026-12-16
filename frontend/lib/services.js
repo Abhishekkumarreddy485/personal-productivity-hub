@@ -6,9 +6,9 @@ export const authService = {
 };
 
 export const booksService = {
-  list: ({ q, favorite, page = 1, limit = 20 } = {}) =>
+  list: ({ q, favorite, status, page = 1, limit = 20 } = {}) =>
     API.get('/api/books', {
-      params: { q, favorite: favorite || undefined, page, limit },
+      params: { q, favorite: favorite || undefined, status: status || undefined, page, limit },
     }).then(({ data }) => data),
   get: (id) => API.get(`/api/books/${id}`).then(({ data }) => data),
   create: (book) => API.post('/api/books', book).then(({ data }) => data),

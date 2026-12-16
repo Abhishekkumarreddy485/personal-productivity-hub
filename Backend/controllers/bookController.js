@@ -23,15 +23,27 @@ exports.createBook = async (req, res) => {
 exports.getBooks = async (req, res) => {
   try {
     const owner = req.user._id;
-    const { favorite, q } = req.query;
+    const { favorite, q, status } = req.query;
     const { page, limit, skip } = parsePagination(req.query);
     const filter = { owner };
+    const conditions = [];
     if (favorite === 'true') filter.favorite = true;
+    if (status === 'to-read') {
+      conditions.push({
+        $or: [
+          { readingStatus: 'to-read' },
+          { readingStatus: { $exists: false } },
+        ],
+      });
+    } else if (['reading', 'finished'].includes(status)) {
+      filter.readingStatus = status;
+    }
     if (q) {
       const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const search = new RegExp(escaped, 'i');
-      filter.$or = [{ title: search }, { author: search }, { genre: search }];
+      conditions.push({ $or: [{ title: search }, { author: search }, { genre: search }] });
     }
+    if (conditions.length) filter.$and = conditions;
 
     const [books, total] = await Promise.all([
       Book.find(filter)
@@ -68,7 +80,15 @@ exports.updateBook = async (req, res) => {
     const book = await Book.findById(req.params.id);
     if (!book) return res.status(404).json({ message: 'Book not found' });
     if (!book.owner.equals(req.user._id)) return res.status(403).json({ message: 'Forbidden' });
-    Object.assign(book, req.body);
+
+    const { readingStatus } = req.body;
+    if (readingStatus !== undefined && !['to-read', 'reading', 'finished'].includes(readingStatus)) {
+      return res.status(400).json({ message: 'Invalid reading status' });
+    }
+
+    const updates = { ...req.body };
+    delete updates.owner;
+    Object.assign(book, updates);
     await book.save();
     res.json(book);
   } catch (err) {

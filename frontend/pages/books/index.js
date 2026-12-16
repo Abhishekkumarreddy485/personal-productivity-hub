@@ -11,6 +11,7 @@ import BookFormModal from '../../components/BookFormModal';
 export default function BooksPage() {
   const [q, setQ] = useState('');
   const [onlyFav, setOnlyFav] = useState(false);
+  const [readingStatus, setReadingStatus] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [page, setPage] = useState(1);
   const limit = 20;
@@ -22,9 +23,9 @@ export default function BooksPage() {
     isLoading,
     mutate,
   } = useSWR(
-    ['books', deferredQ, onlyFav, page],
-    ([, search, favorite, currentPage]) =>
-      booksService.list({ q: search, favorite, page: currentPage, limit }),
+    ['books', deferredQ, onlyFav, readingStatus, page],
+    ([, search, favorite, status, currentPage]) =>
+      booksService.list({ q: search, favorite, status, page: currentPage, limit }),
     {
       keepPreviousData: true,
       revalidateOnFocus: false,
@@ -59,6 +60,21 @@ export default function BooksPage() {
             }}
           />
           <span>Favorites only</span>
+        </label>
+        <label className={styles.label}>
+          <span>Reading status</span>
+          <select
+            value={readingStatus}
+            onChange={e => {
+              setReadingStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All books</option>
+            <option value="to-read">To read</option>
+            <option value="reading">Reading</option>
+            <option value="finished">Finished</option>
+          </select>
         </label>
         <div className={styles.addSampleWrapper}>
            <button onClick={() => setShowCreateModal(true)} className={styles.addSampleButton}>

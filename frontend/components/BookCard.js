@@ -30,6 +30,11 @@ export default function BookCard({ book, onSuccess }) {
   const openBook = () => {
     router.push(`/books/${book._id}`);
   };
+  const statusLabel = {
+    'to-read': 'To read',
+    reading: 'Reading',
+    finished: 'Finished',
+  }[book.readingStatus || 'to-read'];
 
   return (
     <>
@@ -50,6 +55,9 @@ export default function BookCard({ book, onSuccess }) {
           />
 
           <div className={styles.details}>
+            <div className={styles.readingMeta}>
+              <span className={styles.statusBadge}>{statusLabel}</span>
+            </div>
             <div className={styles.actions}>
               {/* STOP navigation from card click for individual buttons */}
               <button

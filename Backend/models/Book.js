@@ -11,10 +11,16 @@ const bookSchema = new mongoose.Schema({
   summary: { type: String },
   coverImageUrl: { type: String }, // optional
   favorite: { type: Boolean, default: false },
+  readingStatus: {
+    type: String,
+    enum: ['to-read', 'reading', 'finished'],
+    default: 'to-read',
+  },
   createdAt: { type: Date, default: Date.now }
 });
 
 bookSchema.index({ owner: 1, createdAt: -1 });
 bookSchema.index({ owner: 1, favorite: 1, createdAt: -1 });
+bookSchema.index({ owner: 1, readingStatus: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Book', bookSchema);

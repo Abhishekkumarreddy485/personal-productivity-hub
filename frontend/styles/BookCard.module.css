@@ -41,6 +41,18 @@
   width: 100%;
 }
 
+.readingMeta {
+  margin-top: 0.75rem;
+}
+
+.statusBadge {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-weight: 700;
+}
+
 /* ACTION BUTTONS SECTION */
 .actions {
   margin-top: auto;

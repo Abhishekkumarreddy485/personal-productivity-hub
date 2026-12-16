@@ -78,6 +78,32 @@
   margin-top: 72px;
 }
 
+.statusControl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.readingStatusSelect {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #d8bbb6;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #965c56;
+  font: inherit;
+  font-weight: 700;
+}
+
+.statusError {
+  flex-basis: 100%;
+  margin: 0;
+  color: #b42318;
+  font-size: 13px;
+}
+
 .sectionHeading {
   display: flex;
   align-items: flex-end;

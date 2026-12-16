@@ -26,23 +26,46 @@ export default function BookDetail() {
   const [quotesPage, setQuotesPage] = useState(1);
   const [quotesTotal, setQuotesTotal] = useState(0);
   const quoteLimit = 20;
-
+  const [statusSaving, setStatusSaving] = useState(false);
+  const [statusError, setStatusError] = useState('');
 
   // 👇 ref for file input
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (id) {
-      fetchBook();
-      fetchQuotes();
-    }
+    if (id) fetchBook();
+  }, [id]);
+
+  useEffect(() => {
+    if (id) fetchQuotes();
   }, [id, quotesPage]);
 
   async function fetchBook() {
     try {
-      setBook(await booksService.get(id));
+      const result = await booksService.get(id);
+      setBook(result);
+      if ((result.readingStatus || 'to-read') === 'to-read') {
+        try {
+          setBook(await booksService.update(id, { readingStatus: 'reading' }));
+        } catch (err) {
+          console.error(err);
+          setStatusError(err.response?.data?.message || 'Failed to update reading status.');
+        }
+      }
     } catch (err) {
       console.error(err);
+    }
+  }
+
+  async function updateReadingStatus(readingStatus) {
+    setStatusSaving(true);
+    setStatusError('');
+    try {
+      setBook(await booksService.update(id, { readingStatus }));
+    } catch (err) {
+      setStatusError(err.response?.data?.message || 'Failed to update reading status.');
+    } finally {
+      setStatusSaving(false);
     }
   }
 
@@ -158,6 +181,21 @@ export default function BookDetail() {
               {book.author} <span aria-hidden="true">&bull;</span> {book.year}
             </p>
             <p className={styles.summary}>{book.summary}</p>
+            <div className={styles.statusControl}>
+              <label className={styles.fieldLabel} htmlFor="reading-status">Reading status</label>
+              <select
+                id="reading-status"
+                className={styles.readingStatusSelect}
+                value={book.readingStatus || 'to-read'}
+                onChange={e => updateReadingStatus(e.target.value)}
+                disabled={statusSaving}
+              >
+                <option value="to-read">To Read</option>
+                <option value="reading">Reading</option>
+                <option value="finished">Finished</option>
+              </select>
+              {statusError && <p className={styles.statusError} role="alert">{statusError}</p>}
+            </div>
           </div>
         </section>
 
